@@ -3,7 +3,7 @@ import { getArrivals } from '../api';
 import ArrivalRow from './ArrivalRow';
 import AlarmForm from './AlarmForm';
 import Icon from './Icon';
-import { burst, reducedMotion } from '../fx';
+import { burst } from '../fx';
 
 const POLL_MS = 15000;
 
@@ -60,11 +60,11 @@ export default function StopCard({
         )}
         <button className="plain heartbtn" title="Add stop to Favourites" aria-label="Add stop to Favourites"
           onClick={(e) => {
-            // heart pops + particles first; the name prompt follows once the burst has played
+            // heart pops + particles, then the same save flow as before (no delay)
             const el = e.currentTarget;
             el.classList.remove('popped'); void el.offsetWidth; el.classList.add('popped');
             burst(el);
-            setTimeout(() => onFavourite(stop), reducedMotion() ? 0 : 420);
+            onFavourite(stop);
           }}><Icon name="heart" /></button>
         <button className="plain caret" aria-label={open ? 'Collapse' : 'Expand'} aria-expanded={open}
           onClick={() => setOpen(!open)}><Icon name="chevron" /></button>
