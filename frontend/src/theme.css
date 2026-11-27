@@ -810,6 +810,248 @@ button.chip.on { animation: pop .4s var(--spring); }
   .bars { display: none; }
 }
 
+/* =====================================================================
+   THE 7 COOL THINGS (presentation only; JS side lives in src/fx.js)
+   ===================================================================== */
+
+/* ---- 4 · Paper grain: one fixed, very faint ink noise over the whole page */
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 7000; opacity: .5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .165 0 0 0 0 .212 0 0 0 0 .275 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* ---- 2 · Micro-interactions ------------------------------------------ */
+/* Ink ripple from the touch point on every tappable thing */
+.pill, .chip, .svc-chip, button.plain, .tabbar button, .alarmdays .day, .brandbtn, .showall,
+.bento-tile, .installbtn, .pop-cta, .mapclose, .mapnote-chip, .fa-pill { position: relative; overflow: hidden; }
+.mapclose, .mapnote-chip { position: absolute; }
+.fa-pill { position: fixed; }
+.ripple {
+  position: absolute; border-radius: 50%; background: currentColor; opacity: .2; pointer-events: none;
+  transform: scale(0); animation: ripple .6s var(--ease-out) forwards;
+}
+.pill.primary .ripple, .installbtn .ripple, .svc-chip.on .ripple, .pop-cta .ripple, .fa-pill .ripple { background: #fff; opacity: .32; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+
+/* Light ring sweeping round a border: cards on hover/touch, inputs on focus */
+@property --sw-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --sw-b { syntax: '<color>'; inherits: false; initial-value: #DCE8DE; }
+@property --sw-c { syntax: '<color>'; inherits: false; initial-value: #E14B2A; }
+@property --sw-t { syntax: '<color>'; inherits: false; initial-value: #4FB3A9; }
+.card.sweep, .searchwrap input:focus,
+.alarmtimes input[type="time"]:focus, .afrow input[type="time"]:focus, .alarmtimes select:focus {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--sw-bg, var(--paper)), var(--sw-bg, var(--paper))) padding-box,
+    conic-gradient(from var(--sw-a), var(--sw-b) 0deg, var(--sw-b) 210deg, var(--sw-t) 285deg, var(--sw-c) 335deg, var(--sw-b) 360deg) border-box;
+}
+.card.sweep { animation: sweepRing 1.05s var(--ease-out); }
+.searchwrap input:focus, .alarmtimes input[type="time"]:focus, .afrow input[type="time"]:focus, .alarmtimes select:focus {
+  --sw-b: var(--cinnabar); --sw-c: var(--cinnabar); --sw-t: var(--cinnabar);
+  animation: sweepFocus 1.1s var(--ease-out);
+}
+@keyframes sweepRing {
+  0% { --sw-a: -40deg; --sw-c: #E14B2A; --sw-t: #4FB3A9; }
+  70% { --sw-c: #E14B2A; --sw-t: #4FB3A9; }
+  100% { --sw-a: 320deg; --sw-c: #DCE8DE; --sw-t: #DCE8DE; }
+}
+@keyframes sweepFocus {
+  0% { --sw-a: -40deg; --sw-b: #DCE8DE; --sw-c: #E14B2A; --sw-t: #4FB3A9; }
+  75% { --sw-b: #DCE8DE; }
+  100% { --sw-a: 320deg; --sw-b: #E14B2A; --sw-c: #E14B2A; --sw-t: #E14B2A; }
+}
+/* the fav/open eave strip sits on the border — keep it above the gradient */
+.stopcard.open.sweep { border-color: transparent; }
+
+/* Favourite heart: pops, fills, and throws particles (fx.burst) */
+.heartbtn .ic path { transition: fill .2s; }
+.heartbtn:hover { color: var(--cinnabar); }
+.heartbtn.popped { color: var(--cinnabar); }
+.heartbtn.popped .ic { animation: heartPop .6s var(--spring); }
+.heartbtn.popped .ic path { animation: heartFill 1.2s ease forwards; }
+@keyframes heartPop { 0% { transform: scale(1); } 30% { transform: scale(.6); } 65% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes heartFill { 0%, 70% { fill: #E14B2A; } 100% { fill: transparent; } }
+.burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 6500; }
+.burst-p { position: fixed; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.burst-p.heart {
+  width: 11px; height: 10px; border-radius: 0;
+  clip-path: path("M5.5 10 C2 7.6 0 5.6 0 3.3 A2.9 2.9 0 0 1 5.5 1.9 A2.9 2.9 0 0 1 11 3.3 C11 5.6 9 7.6 5.5 10 Z");
+}
+.burst-ring {
+  position: fixed; width: 14px; height: 14px; border: 2.5px solid var(--cinnabar); border-radius: 50%;
+  transform: translate(-50%, -50%); animation: burstRing .55s var(--ease-out) forwards;
+}
+@keyframes burstRing { to { width: 78px; height: 78px; opacity: 0; border-width: 1px; } }
+
+/* Bells shake when tapped */
+.shake .ic { animation: ring .7s ease-in-out !important; transform-origin: 50% 15%; }
+
+/* ---- 5 · 3D bus cards: tilt toward the pointer + glare ------------------ */
+.tilt {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .6s var(--spring), box-shadow .25s, border-color .25s;
+  touch-action: pan-y; /* vertical drags scroll; sideways drags tilt */
+}
+.tilt.tilting { transition: transform .12s linear, box-shadow .25s, border-color .25s; box-shadow: var(--shadow-lift); }
+.glare {
+  position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; z-index: 3;
+  opacity: var(--glare, 0); transition: opacity .35s;
+  background:
+    radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(115deg, transparent calc(var(--gx, 50%) - 30%), rgba(255, 255, 255, .35) var(--gx, 50%), transparent calc(var(--gx, 50%) + 30%));
+  mix-blend-mode: soft-light;
+}
+.tilt.tilting .svc-chip.on { box-shadow: 0 3px 0 var(--cinnabar-dark), 0 6px 14px rgba(178, 51, 25, .25); }
+
+/* ---- 6 · Magnetic primary buttons --------------------------------------- */
+.magnetic { translate: var(--mx, 0px) var(--my, 0px); }
+.pill.primary.magnetic, .installbtn.magnetic {
+  transition: background .15s, border-color .15s, transform .12s var(--ease-out), box-shadow .12s, translate .45s var(--spring);
+}
+
+/* ---- 7 · Bouncing count-up digits --------------------------------------- */
+.num { display: inline-flex; font-variant-numeric: tabular-nums; }
+.num-d { display: inline-block; animation: digitLand .6s var(--spring) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes digitLand {
+  0% { transform: translateY(-45%) scale(.85); opacity: .35; }
+  55% { transform: translateY(10%) scale(1.06); opacity: 1; }
+  100% { transform: none; }
+}
+.arr { display: inline-block; animation: digitLand .6s var(--spring) backwards; }
+
+/* ---- 1 · Bento home grid ----------------------------------------------- */
+.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.bento-tile {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  min-height: 106px; padding: 12px 14px; cursor: pointer; font-family: var(--font-body); color: var(--ink);
+  background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-soft);
+  transition: transform .2s var(--ease-out), box-shadow .25s, border-color .25s;
+}
+.bento-tile:hover { box-shadow: var(--shadow-lift); border-color: var(--line-strong); }
+.bento-tile:active { transform: scale(.97); }
+.app.tab-fav .bento-tile { animation: rise .6s var(--spring) backwards; }
+.app.tab-fav .bento-tile:nth-child(2) { animation-delay: .06s; }
+.app.tab-fav .bento-tile:nth-child(3) { animation-delay: .1s; }
+.app.tab-fav .bento-tile:nth-child(4) { animation-delay: .14s; }
+.app.tab-fav .bento-tile:nth-child(5) { animation-delay: .18s; }
+.bento-ic {
+  width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--mint); color: var(--ink-soft); margin-bottom: 6px;
+}
+.bento-alarm .bento-ic, .bento-fav .bento-ic { background: var(--cin-tint); color: var(--cinnabar); }
+.bento-near .bento-ic { background: var(--teal-tint); color: var(--teal-dark); }
+.bento-alarm.live .bento-ic { background: var(--cinnabar); color: #fff; animation: pulseRing 1.8s ease-out infinite; }
+.bento-alarm.live .bento-ic .ic { animation: ring 2.4s ease-in-out infinite; transform-origin: 50% 15%; }
+.bento-n { font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1; }
+.bento-lbl {
+  font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bento-lbl b { color: var(--ink-soft); }
+.bento-route { position: absolute; right: 8px; top: 10px; width: 64px; height: 24px; overflow: visible; }
+.bento-route path { fill: none; stroke: var(--teal); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 6; }
+.bento-dot { fill: var(--cinnabar); stroke: var(--paper); stroke-width: 2; }
+
+/* The big tile: an ink block (ink = the brand's dark-block colour) with the
+   countdown in giant Fredoka; turns cinnabar when the bus is ≤3 min away. */
+.bento-big {
+  grid-column: 1 / -1; min-height: 176px; padding: 16px 18px 14px; color: #fff; overflow: hidden;
+  background: radial-gradient(120% 140% at 100% 0%, #3D4B5F 0%, var(--ink) 60%); border-color: var(--ink);
+  box-shadow: 0 10px 24px rgba(42, 54, 70, .22);
+  transition: background .5s, border-color .5s, transform .2s var(--ease-out), box-shadow .25s;
+}
+.bento-big::before {
+  content: ''; position: absolute; top: -2px; left: 26px; right: 26px; height: 4px; border-radius: 0 0 999px 999px;
+  background: var(--cinnabar); animation: eaveIn .6s var(--ease-out) .2s backwards;
+}
+.bento-big.soon { background: radial-gradient(120% 140% at 100% 0%, #E14B2A 0%, var(--cinnabar-dark) 75%); border-color: var(--cinnabar-dark); }
+.bento-big.soon::before { background: #fff; }
+.bento-big:disabled { cursor: default; }
+.bento-big:hover { border-color: var(--ink); }
+.bento-cap {
+  display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .18em; color: rgba(255, 255, 255, .7);
+}
+.bento-count { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; font-family: var(--font-display); font-weight: 600; }
+.bento-count .big { font-size: 64px; line-height: .95; letter-spacing: -1px; }
+.bento-count .arr { font-size: 52px; line-height: 1; }
+.bento-count small { font-size: 16px; color: rgba(255, 255, 255, .7); }
+.bento-big.soon .bento-count .big, .bento-big.soon .bento-count .arr { animation: breathe 1.6s ease-in-out infinite; transform-origin: left bottom; }
+.bento-line { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; margin-top: 2px; }
+.bento-to { font-size: 13px; color: rgba(255, 255, 255, .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bento-to strong { color: #fff; }
+.svc-plate {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 46px; height: 28px; padding: 0 8px;
+  border-radius: 10px; background: var(--cinnabar); color: #fff; font-family: var(--font-display); font-weight: 600; font-size: 14px;
+  box-shadow: 0 3px 0 var(--cinnabar-dark);
+}
+.bento-big.soon .svc-plate { background: #fff; color: var(--cinnabar-dark); box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
+.bento-track { position: relative; align-self: stretch; height: 6px; margin: 16px 26px 4px 0; border-radius: 999px; background: rgba(255, 255, 255, .16); }
+.bento-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--teal); transition: width 1s var(--ease-out); }
+.bento-big.soon .bento-fill { background: #fff; }
+.bento-bus {
+  position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--paper); color: var(--ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .3); transition: left 1s var(--ease-out); animation: bob 1.6s ease-in-out infinite;
+}
+.bento-stop { position: absolute; right: -24px; top: 50%; margin-top: -9px; color: rgba(255, 255, 255, .85); }
+.bento-then { display: flex; gap: 10px; font-size: 12px; color: rgba(255, 255, 255, .7); font-weight: 700; margin-top: 4px; }
+.bento-then span { color: #fff; }
+.bento-empty { margin-top: 12px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .8); max-width: 300px; }
+.favlist { scroll-margin-top: 12px; }
+@media (min-width: 641px) {
+  .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(106px, auto); }
+  .bento-big { grid-column: 1 / 3; grid-row: 1 / 3; }
+}
+
+/* ---- 3 · Scroll story: scroll the stop list → the bus drives the route -- */
+.routestory {
+  position: absolute; left: 10px; right: 10px; bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0)); z-index: 1000;
+  height: 38%; max-height: 330px; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-pop);
+  animation: rise .55s var(--spring);
+}
+.rs-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.rs-title { display: flex; flex-direction: column; min-width: 0; }
+.rs-title b { font-family: var(--font-display); font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-title small { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.rs-hint {
+  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--font-display); font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+.rs-hint::after { content: '↓'; font-size: 13px; color: var(--cinnabar); animation: bob 1.2s ease-in-out infinite; }
+.rs-progress { height: 4px; margin: 0 14px 2px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.rs-progress i { display: block; height: 100%; background: var(--teal); border-radius: inherit; transition: width .2s var(--ease-out); }
+.rs-list { list-style: none; margin: 0; padding: 4px 14px 14px; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
+.rs-list li { position: relative; display: grid; grid-template-columns: 24px 1fr; column-gap: 8px; padding: 6px 0; }
+.rs-list li::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 3px; background: var(--line); border-radius: 2px; }
+.rs-list li:first-child::before { top: 50%; }
+.rs-list li:last-child::before { bottom: 50%; }
+.rs-list li.passed::before { background: var(--teal); }
+.rs-dot {
+  grid-row: 1 / 3; align-self: center; justify-self: center; position: relative; z-index: 1;
+  width: 13px; height: 13px; border-radius: 50%; background: var(--paper); border: 2.5px solid var(--line-strong);
+  transition: background .2s, border-color .2s, transform .3s var(--spring);
+}
+.rs-list li.passed .rs-dot { background: var(--teal); border-color: var(--teal); }
+.rs-list li.here .rs-dot { background: var(--cinnabar); border-color: var(--paper); transform: scale(1.5); box-shadow: 0 0 0 2px var(--cinnabar); }
+.rs-name { font-weight: 700; font-size: 13.5px; transition: color .2s; }
+.rs-road { grid-column: 2; font-size: 11.5px; color: var(--muted); }
+.rs-list li.passed .rs-name { color: var(--muted); }
+.rs-list li.here .rs-name { color: var(--cinnabar); font-family: var(--font-display); font-weight: 600; font-size: 15px; }
+.busmk.ride { font-size: 13.5px; padding: 3px 10px 3px 8px; box-shadow: 0 0 0 5px rgba(225, 75, 42, .22), 0 4px 10px rgba(42, 54, 70, .4); }
+/* make room: zoom control above the story, disclaimer chip to the top-right */
+.pane-map:has(.routestory) .leaflet-bottom { bottom: calc(var(--tabbar-h) + min(38%, 330px) + 18px + env(safe-area-inset-bottom, 0)); }
+.pane-map:has(.routestory) .mapnote-chip { bottom: auto; top: 12px; left: auto; right: 12px; }
+@media (min-width: 900px) {
+  .routestory { left: 16px; right: auto; width: 360px; top: 64px; height: auto; max-height: none; }
+  .pane-map:has(.routestory) .leaflet-bottom { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0)); }
+}
+
+/* On the map the back/disclaimer buttons own the top edge — float the alarm card below them */
+.app.tab-map .fa-widget, .app.tab-map .fa-pill { top: calc(var(--header-h) + 58px + env(safe-area-inset-top, 0)); }
+
 /* ---------- Wide screens: dock the alarm card to the right ---------- */
 @keyframes faDropR { from { opacity: 0; transform: translateY(-24px) scale(.96); } }
 @media (min-width: 900px) {
@@ -824,4 +1066,8 @@ button.chip.on { animation: pop .4s var(--spring); }
     transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
   }
   .mylocation-halo, button.plain.bell-live, .livedot, .busmk-round, .skel-rows i, .card.skeleton i { animation: none !important; }
+  .tilt { transform: none !important; }
+  .magnetic { translate: none !important; }
+  .glare, .ripple, .burst-layer { display: none !important; }
+  .bento-alarm.live .bento-ic, .bento-bus, .rs-hint::after { animation: none !important; }
 }

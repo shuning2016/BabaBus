@@ -48,7 +48,8 @@ export default function FavouriteCard({
   };
 
   return (
-    <div className="card favcard">
+    <div className="card favcard tilt">
+      <span className="glare" aria-hidden="true" />
       <div className="cardhead">
         <span className="stopbadge" aria-hidden="true"><Icon name="stop" size={18} /></span>
         <div className="cardtitle" style={{ flex: 1 }}>

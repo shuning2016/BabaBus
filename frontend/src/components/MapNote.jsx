@@ -33,7 +33,7 @@ export default function MapNote() {
         <li>到站时间请以列表中的数字为准。<br />
           <span className="en">For exact timings, trust the minutes shown in the stop lists.</span></li>
       </ul>
-      <button className="pill primary mapnote-ok" onClick={dismiss}>知道了 · Got it</button>
+      <button className="pill primary magnetic mapnote-ok" onClick={dismiss}>知道了 · Got it</button>
     </div>
   );
 }

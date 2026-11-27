@@ -338,6 +338,108 @@ function StopArrivalsPopup({ stop, onAlarmStop, watchedBuses, onToggleWatchBus }
   );
 }
 
+/* ---------- Scroll story: scrolling the route's stop list drives a bus along
+   the line (scroll back = it drives back). Pure presentation of the route the
+   app already fetched; the list and the marker talk through a tiny channel so
+   scrolling never re-renders the map. ---------- */
+const makeRide = () => ({ p: 0, subs: new Set(), set(p) { this.p = p; this.subs.forEach((f) => f(p)); } });
+
+const rideIcon = (serviceNo) => L.divIcon({
+  className: '',
+  html: `<div class="busmk ride">${BUS_SVG}<b>${serviceNo}</b></div>`,
+  iconSize: [46, 26],
+  iconAnchor: [23, 13],
+});
+
+// For each stop, the polyline vertex nearest to it (polylines can be denser than stops)
+function stopVertexIndex(route) {
+  const line = route.polyline;
+  let from = 0;
+  return route.stops.map((s) => {
+    let best = from;
+    let bestD = Infinity;
+    for (let i = from; i < line.length; i += 1) {
+      const d = (line[i][0] - s.lat) ** 2 + (line[i][1] - s.lon) ** 2;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    from = best; // stops are in route order — never search backwards
+    return best;
+  });
+}
+
+function rideIndex(route, vIdx, p) {
+  const n = vIdx.length;
+  if (!n) return p * (route.polyline.length - 1);
+  const s = p * (n - 1);
+  const i = Math.floor(s);
+  const j = Math.min(n - 1, i + 1);
+  return vIdx[i] + (vIdx[j] - vIdx[i]) * (s - i);
+}
+
+function pointAt(line, r) {
+  const x = Math.max(0, Math.min(line.length - 1, r));
+  const i = Math.floor(x);
+  const j = Math.min(line.length - 1, i + 1);
+  const f = x - i;
+  return [line[i][0] + (line[j][0] - line[i][0]) * f, line[i][1] + (line[j][1] - line[i][1]) * f];
+}
+
+function RideBus({ route, ride }) {
+  const map = useMap();
+  useEffect(() => {
+    const line = route.polyline;
+    if (!line || line.length < 2) return undefined;
+    const vIdx = stopVertexIndex(route);
+    const travelled = L.polyline([line[0]], { color: TEAL, weight: 7, opacity: 1, interactive: false }).addTo(map);
+    const marker = L.marker(line[0], { icon: rideIcon(route.service_no), zIndexOffset: 2000, interactive: false, keyboard: false }).addTo(map);
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const update = (p) => {
+      const r = rideIndex(route, vIdx, p);
+      const pt = pointAt(line, r);
+      marker.setLatLng(pt);
+      travelled.setLatLngs([...line.slice(0, Math.floor(r) + 1), pt]);
+      // keep the bus on screen as it drives out of view
+      if (!map.getBounds().pad(-0.18).contains(pt)) map.panTo(pt, { animate: !reduce, duration: 0.35 });
+    };
+    ride.subs.add(update);
+    update(ride.p);
+    return () => { ride.subs.delete(update); map.removeLayer(travelled); map.removeLayer(marker); };
+  }, [map, route, ride]);
+  return null;
+}
+
+function RouteStory({ route, ride }) {
+  const [idx, setIdx] = useState(0);
+  const n = route.stops.length;
+  useEffect(() => { ride.set(0); setIdx(0); }, [route, ride]);
+  const onScroll = (e) => {
+    const el = e.currentTarget;
+    const max = el.scrollHeight - el.clientHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, el.scrollTop / max)) : 0;
+    ride.set(p);
+    setIdx(Math.round(p * (n - 1)));
+  };
+  return (
+    <div className="routestory">
+      <div className="rs-head">
+        <span className="svc-plate">{route.service_no}</span>
+        <span className="rs-title"><b>{route.stops[idx]?.name ?? 'Route'}</b><small>stop {Math.min(idx + 1, n)} of {n}</small></span>
+        <span className="rs-hint">scroll to ride</span>
+      </div>
+      <div className="rs-progress" aria-hidden="true"><i style={{ width: `${n > 1 ? (idx / (n - 1)) * 100 : 0}%` }} /></div>
+      <ol className="rs-list" onScroll={onScroll}>
+        {route.stops.map((s, i) => (
+          <li key={`${s.id}-${i}`} className={i < idx ? 'passed' : i === idx ? 'here' : ''}>
+            <span className="rs-dot" aria-hidden="true" />
+            <span className="rs-name">{s.name}</span>
+            <span className="rs-road">{s.road}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function BusMap({
   target, stops = [], buses = [], active = true,
   onPickPoint, onMapMove, onAlarmStop, onQuickAlarm, onQuickAlarmBus,
@@ -353,8 +455,12 @@ export default function BusMap({
   // The nearby view centers on the GPS fix itself — the blue dot already marks
   // it, so only pin a center the user picked/searched somewhere else.
   const showPin = center && !(myFix && approxMetres(center, [myFix.lat, myFix.lon]) < 50);
+  const ride = useRef(null);
+  if (!ride.current) ride.current = makeRide();
+  const routeView = !explore && target.type === 'route';
 
   return (
+    <>
     <MapContainer center={points[0] ?? [1.2975, 103.854]} zoom={15} zoomControl={false}
       style={{ height: '100%', width: '100%' }}>
       <TileLayer
@@ -400,7 +506,8 @@ export default function BusMap({
         ))}
       {!explore && target.type === 'route' && (
         <>
-          <Polyline positions={target.route.polyline} pathOptions={{ color: TEAL, weight: 5, opacity: 0.9 }} />
+          <Polyline positions={target.route.polyline} pathOptions={{ color: TEAL, weight: 5, opacity: 0.35 }} />
+          <RideBus route={target.route} ride={ride.current} />
           {target.route.stops.map((s) => (
             <CircleMarker key={s.id} center={[s.lat, s.lon]} radius={5}
               pathOptions={{ color: ORANGE, weight: 3, fillColor: '#fff', fillOpacity: 1 }}>
@@ -411,5 +518,7 @@ export default function BusMap({
         </>
       )}
     </MapContainer>
+    {routeView && <RouteStory route={target.route} ride={ride.current} />}
+    </>
   );
 }

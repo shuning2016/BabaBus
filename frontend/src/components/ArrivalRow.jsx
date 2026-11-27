@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import CapacityBar from './CapacityBar';
 import Icon from './Icon';
+import Num from './Num';
+import { burst } from '../fx';
 
 /**
  * One service's live arrivals row — shared by stop cards and favourite cards.
@@ -42,18 +44,18 @@ export default function ArrivalRow({
       <button
         className={`svc-chip ${watching ? 'on' : 'off'}`} aria-pressed={!!watching}
         title={watching ? 'Watching — click to remove from my buses' : 'Click to add to my watching buses'}
-        onClick={() => onToggleWatch && onToggleWatch(svc.service_no)}>
+        onClick={(e) => { if (!watching) burst(e.currentTarget, { count: 10, spread: 34 }); if (onToggleWatch) onToggleWatch(svc.service_no); }}>
         {svc.service_no}
       </button>
       <div className="etas">
         {svc.etas.length === 0 && <span className="eta-none">no timing</span>}
         {svc.etas.map((eta, i) => (
-          // keyed by value: a changed minute remounts and plays the tick-over animation
-          <span key={`${i}-${eta}`}
+          // stable key: the Num inside counts old → new minutes and bounces
+          <span key={i}
             className={`eta ${i === 0 ? 'eta-lead' : ''} ${eta <= 1 ? 'now' : ''}`}
             title="Show this bus on the map"
             onClick={() => onShowBus(stopId, svc.service_no, svc.bus_positions, stopName)}>
-            {eta <= 0 ? 'Arr' : i === 0 ? <>{eta}<small> min</small></> : eta}
+            {eta <= 0 ? <span className="arr">Arr</span> : i === 0 ? <><Num value={eta} /><small> min</small></> : <Num value={eta} />}
           </span>
         ))}
       </div>

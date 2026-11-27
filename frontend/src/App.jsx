@@ -4,6 +4,8 @@ import SearchBar from './components/SearchBar';
 import StopCard from './components/StopCard';
 import BusMap from './components/BusMap';
 import FavouritesPanel from './components/FavouritesPanel';
+import Bento from './components/Bento';
+import { installFx } from './fx';
 import AlarmsPanel from './components/AlarmsPanel';
 import FloatingAlarms from './components/FloatingAlarms';
 import NotificationHelp from './components/NotificationHelp';
@@ -17,6 +19,8 @@ import useInstallPrompt from './useInstallPrompt';
 import usePush from './usePush';
 import { approxMetres, assignBusIds } from './geo';
 import { isWithinWindow, minutesNow, toHHMM } from './alarmClock';
+
+installFx(); // presentation-only pointer effects (tilt, magnetic, ripple, sweep)
 
 const DEFAULT_CENTER = { lat: 1.2975, lon: 103.854 }; // Bugis — demo dataset area
 
@@ -77,7 +81,7 @@ function PushBanner({ push }) {
     <div className="pushbanner invite">
       <span className="pb-ic ring"><Icon name="bell" size={18} /></span>
       <span className="pb-text">Turn on phone alarms to get reminded even when the app is closed.</span>
-      <button className="pill primary" onClick={enable} disabled={busy}>{busy ? 'Enabling…' : 'Enable phone alarms'}</button>
+      <button className="pill primary magnetic" onClick={enable} disabled={busy}>{busy ? 'Enabling…' : 'Enable phone alarms'}</button>
     </div>
   );
 }
@@ -432,12 +436,16 @@ export default function App() {
           onPickService={onShowRoute}
           onPickPlace={onPickPlace}
         />
-        {canInstall && <button className="installbtn" onClick={install}><Icon name="download" size={15} /> Install</button>}
+        {canInstall && <button className="installbtn magnetic" onClick={install}><Icon name="download" size={15} /> Install</button>}
         <AccountButton deviceId={deviceId()} mode={mode} account={account} onSignedIn={onSignedIn} onSignedOut={onSignedOut} />
       </header>
 
       <div className="content">
         <section className="pane pane-fav">
+          <Bento favourites={favourites} schedules={schedules} activeAlarms={activeAlarms}
+            stops={stops} areaBuses={areaBuses} onGo={setTab} onShowBus={onShowBus}
+            onShowFavs={() => document.querySelector('.pane-fav .favlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+          <div className="favlist" />
           <FavouritesPanel
             favourites={favourites}
             onShowBus={onShowBus} onShowRoute={onShowRoute}
@@ -474,7 +482,7 @@ export default function App() {
         <section className="pane pane-nearby">
           <div className="paneheader">
             <h2 key={heading} className="headswap">{heading}</h2>
-            <button className="pill primary" onClick={loadNearby}><Icon name="locate" size={15} /> Near me</button>
+            <button className="pill primary magnetic" onClick={loadNearby}><Icon name="locate" size={15} /> Near me</button>
           </div>
           {stops.length === 0 && (heading.startsWith('No ') ? (
             <div className="empty"><EmptyArt /><p>{heading}. Drag the map or tap <strong>Near me</strong> to look again.</p></div>

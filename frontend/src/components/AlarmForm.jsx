@@ -70,7 +70,7 @@ export default function AlarmForm({ stop, services, initialPicked, onCreate, onC
 
       <div className="afactions">
         <button className="pill ghost" onClick={onCancel}>Cancel</button>
-        <button className="pill primary" onClick={submit}>Create alarm</button>
+        <button className="pill primary magnetic" onClick={submit}>Create alarm</button>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from './Icon';
+import Num from './Num';
 
 /**
  * Floating widget pinned to the top of the screen while any alarm window is
@@ -45,7 +46,9 @@ export default function FloatingAlarms({ active, onOpenAlarms }) {
               <span className="fa-chip">{b.service_no}</span>
               <span className="fa-etas">
                 {b.etas.slice(0, 3).map((e, i) => (
-                  <span key={`${i}-${e}`} className={`${i === 0 ? 'lead' : ''} ${i === 0 && e <= 3 ? 'soon' : ''}`}>{eta(e)}</span>
+                  <span key={i} className={`${i === 0 ? 'lead' : ''} ${i === 0 && e <= 3 ? 'soon' : ''}`}>
+                    {e <= 0 ? 'now' : <><Num value={e} />m</>}
+                  </span>
                 ))}
               </span>
             </div>

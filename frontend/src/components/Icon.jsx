@@ -4,6 +4,7 @@
  * Pure presentation; replaces the emoji that used to sit in buttons.
  */
 const P = {
+  heart: <path d="M12 20s-7.4-4.6-7.4-10.1A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7.4 2.4C19.4 15.4 12 20 12 20z" />,
   star: <path d="M12 3.6l2.5 5.1 5.6.8-4.05 3.95.95 5.6L12 16.4l-5 2.65.95-5.6L3.9 9.5l5.6-.8z" />,
   alarm: (
     <>
