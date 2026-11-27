@@ -45,7 +45,7 @@ export default function AlarmForm({ stop, services, initialPicked, onCreate, onC
       <div className="aflabel">Watch which buses?</div>
       <div className="chips">
         {services.map((no) => (
-          <button key={no} className={`chip ${picked.has(no) ? 'on' : ''}`} onClick={() => toggle(no)}>
+          <button key={no} className={`chip ${picked.has(no) ? 'on' : ''}`} aria-pressed={picked.has(no)} onClick={() => toggle(no)}>
             {no}
           </button>
         ))}
@@ -70,7 +70,7 @@ export default function AlarmForm({ stop, services, initialPicked, onCreate, onC
 
       <div className="afactions">
         <button className="pill ghost" onClick={onCancel}>Cancel</button>
-        <button className="pill" onClick={submit}>Create alarm</button>
+        <button className="pill primary" onClick={submit}>Create alarm</button>
       </div>
     </div>
   );

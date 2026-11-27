@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getArrivals } from '../api';
 import ArrivalRow from './ArrivalRow';
 import AlarmForm from './AlarmForm';
+import Icon from './Icon';
 
 const POLL_MS = 15000;
 
@@ -47,25 +48,26 @@ export default function FavouriteCard({
   };
 
   return (
-    <div className="card">
+    <div className="card favcard">
       <div className="cardhead">
-        <div style={{ flex: 1 }}>
-          <h3>🚏 {title}</h3>
+        <span className="stopbadge" aria-hidden="true"><Icon name="stop" size={18} /></span>
+        <div className="cardtitle" style={{ flex: 1 }}>
+          <h3>{title}</h3>
           <span className="muted">{data ? data.stop_name : fav.stop_id}</span>
         </div>
         {onCreateStationAlarm && data && (
-          <button className="plain" title="Set an alarm for this station"
-            onClick={() => setAlarming(!alarming)}>⏰</button>
+          <button className={`plain ${alarming ? 'on' : ''}`} title="Set an alarm for this station" aria-label="Set an alarm for this station"
+            onClick={() => setAlarming(!alarming)}><Icon name="alarm" /></button>
         )}
-        {!implicit && <button className="plain" title="Rename" onClick={() => onRename(fav.id)}>✏️</button>}
-        {!implicit && <button className="plain" title="Remove" onClick={() => onDelete(fav.id)}>🗑</button>}
+        {!implicit && <button className="plain" title="Rename" aria-label="Rename" onClick={() => onRename(fav.id)}><Icon name="edit" /></button>}
+        {!implicit && <button className="plain danger" title="Remove" aria-label="Remove" onClick={() => onDelete(fav.id)}><Icon name="trash" /></button>}
         {implicit && onRemoveStop && (
-          <button className="plain" title="Remove — stop watching all buses here"
-            onClick={() => onRemoveStop(fav.stop_id)}>🗑</button>
+          <button className="plain danger" title="Remove — stop watching all buses here" aria-label="Remove — stop watching all buses here"
+            onClick={() => onRemoveStop(fav.stop_id)}><Icon name="trash" /></button>
         )}
       </div>
-      {error && <p className="stale">Couldn't load timings</p>}
-      {!data && !error && <p className="muted">Loading timings…</p>}
+      {error && <p className="stale"><Icon name="alert" size={13} /> Couldn't load timings</p>}
+      {!data && !error && <div className="skel-rows" aria-label="Loading timings"><i /><i /></div>}
       {data && alarming && (
         <AlarmForm
           stop={{ id: fav.stop_id, name: data.stop_name }}
@@ -75,7 +77,7 @@ export default function FavouriteCard({
           onCancel={() => setAlarming(false)}
         />
       )}
-      {data && data.stale && <p className="stale">⚠ showing last known timings</p>}
+      {data && data.stale && <p className="stale"><Icon name="alert" size={13} /> showing last known timings</p>}
       {data && all.length === 0 && <p className="muted">No services here now</p>}
       {services.map((svc) => (
         <ArrivalRow key={svc.service_no} svc={svc} stopId={fav.stop_id} stopName={data.stop_name}
@@ -86,7 +88,8 @@ export default function FavouriteCard({
       ))}
       {hiddenCount > 0 && (
         <button className="showall" onClick={() => setShowAll(!showAll)}>
-          {showAll ? '▲ Only my watching buses' : `▼ Show all ${all.length} buses`}
+          <Icon name="chevron" size={14} className={showAll ? 'flip' : ''} />
+          {showAll ? ' Only my watching buses' : ` Show all ${all.length} buses`}
         </button>
       )}
     </div>

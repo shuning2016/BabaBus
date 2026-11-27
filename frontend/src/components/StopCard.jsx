@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getArrivals } from '../api';
 import ArrivalRow from './ArrivalRow';
 import AlarmForm from './AlarmForm';
+import Icon from './Icon';
 
 const POLL_MS = 15000;
 
@@ -41,22 +42,27 @@ export default function StopCard({
   const openAlarm = () => { setOpen(true); setAlarming(true); };
 
   return (
-    <div className="card">
+    <div className={`card stopcard ${open ? 'open' : ''}`}>
       <div className="cardhead">
-        <div style={{ flex: 1, cursor: 'pointer' }} onClick={() => setOpen(!open)}>
+        <div className="cardtitle" style={{ flex: 1, cursor: 'pointer' }} onClick={() => setOpen(!open)}>
           <h3>{stop.name}</h3>
-          <span className="muted">
-            {stop.id} · {stop.road}
-            {stop.distance_m != null && ` · ${stop.distance_m} m away`}
+          <span className="muted meta">
+            <span className="stopid">{stop.id}</span>
+            <span>{stop.road}</span>
+            {stop.distance_m != null && <span className="dist">{stop.distance_m} m away</span>}
           </span>
         </div>
         {onCreateStationAlarm && (
-          <button className="plain" title="Set an alarm for this station" onClick={openAlarm}>⏰</button>
+          <button className="plain" title="Set an alarm for this station" aria-label="Set an alarm for this station"
+            onClick={openAlarm}><Icon name="alarm" /></button>
         )}
-        <button className="plain" title="Add stop to Favourites" onClick={() => onFavourite(stop)}>⭐</button>
-        <button className="plain caret" onClick={() => setOpen(!open)}>{open ? '▲' : '▼'}</button>
+        <button className="plain" title="Add stop to Favourites" aria-label="Add stop to Favourites"
+          onClick={() => onFavourite(stop)}><Icon name="star" /></button>
+        <button className="plain caret" aria-label={open ? 'Collapse' : 'Expand'} aria-expanded={open}
+          onClick={() => setOpen(!open)}><Icon name="chevron" /></button>
       </div>
-      {open && error && <p className="stale">{error}</p>}
+      {open && error && <p className="stale"><Icon name="alert" size={13} /> {error}</p>}
+      {open && !data && !error && <div className="skel-rows" aria-label="Loading timings"><i /><i /><i /></div>}
       {open && alarming && data && (
         <AlarmForm
           stop={{ id: stop.id, name: stop.name }}
@@ -78,7 +84,7 @@ export default function StopCard({
         };
         return (
           <>
-            {data.stale && <p className="stale">⚠ showing last known timings</p>}
+            {data.stale && <p className="stale"><Icon name="alert" size={13} /> showing last known timings</p>}
             {visible.map((svc) => (
               <ArrivalRow key={svc.service_no} svc={svc} stopId={stop.id} stopName={data.stop_name}
                 onShowBus={onShowBus} onShowRoute={onShowRoute}
@@ -89,7 +95,8 @@ export default function StopCard({
             ))}
             {watchingRows.length > 0 && watchingRows.length < data.services.length && (
               <button className="showall" onClick={() => setShowAll(!showAll)}>
-                {showAll ? '▲ Only my watching buses' : `▼ Show all ${data.services.length} buses`}
+                <Icon name="chevron" size={14} className={showAll ? 'flip' : ''} />
+                {showAll ? ' Only my watching buses' : ` Show all ${data.services.length} buses`}
               </button>
             )}
           </>

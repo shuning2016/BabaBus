@@ -1,4 +1,5 @@
 import FavouriteCard from './FavouriteCard';
+import { EmptyArt } from './Icon';
 
 /**
  * Favourites grouped by stop: saved stop favourites keep their groups
@@ -26,10 +27,12 @@ export default function FavouritesPanel({
 
   if (!stopFavs.length && !implicitStops.length) {
     return (
-      <p className="empty">
-        No favourites yet. On the <strong>Nearby</strong> tab, tap ⭐ on a stop to save it here,
-        or tap a bus number to start watching it — its stop will appear here automatically.
-      </p>
+      <div className="empty">
+        <EmptyArt />
+        <h3>No favourites yet</h3>
+        <p>On the <strong>Nearby</strong> tab, tap ☆ on a stop to save it here,
+        or tap a bus number to start watching it — its stop will appear here automatically.</p>
+      </div>
     );
   }
 
@@ -46,13 +49,13 @@ export default function FavouritesPanel({
     <>
       {implicitStops.length > 0 && (
         <div className="favsection">
-          <h4 className="sectiontitle">My Buses</h4>
+          <h4 className="sectiontitle"><span>My Buses</span><em>{implicitStops.length}</em></h4>
           {implicitStops.map((f) => card(f, `implicit-${f.stop_id}`))}
         </div>
       )}
       {stopGroups.map((g) => (
         <div className="favsection" key={g}>
-          <h4 className="sectiontitle">{g}</h4>
+          <h4 className="sectiontitle"><span>{g}</span><em>{stopFavs.filter((f) => f.group_name === g).length}</em></h4>
           {stopFavs.filter((f) => f.group_name === g).map((f) => card(f, f.id))}
         </div>
       ))}

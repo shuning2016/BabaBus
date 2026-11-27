@@ -9,6 +9,7 @@ import FloatingAlarms from './components/FloatingAlarms';
 import NotificationHelp from './components/NotificationHelp';
 import AccountButton from './components/AccountButton';
 import MapNote from './components/MapNote';
+import Icon, { EmptyArt } from './components/Icon';
 import { deviceId } from './device';
 import { sessionToken, setSessionToken } from './session';
 import useAlarms from './useAlarms';
@@ -30,10 +31,10 @@ const writeCache = (key, value) => {
 };
 
 const TABS = [
-  { id: 'fav', icon: '⭐', label: 'Favourite' },
-  { id: 'alarms', icon: '⏰', label: 'Alarms' },
-  { id: 'map', icon: '🗺️', label: 'Map' },
-  { id: 'nearby', icon: '📍', label: 'Nearby' },
+  { id: 'fav', icon: 'star', label: 'Favourite' },
+  { id: 'alarms', icon: 'alarm', label: 'Alarms' },
+  { id: 'map', icon: 'map', label: 'Map' },
+  { id: 'nearby', icon: 'pin', label: 'Nearby' },
 ];
 
 function PushBanner({ push }) {
@@ -41,7 +42,8 @@ function PushBanner({ push }) {
   if (status === 'on') {
     return (
       <div className="pushbanner on">
-        🔔 Phone alarms are <strong>on</strong> — you'll be reminded even when the app is closed.
+        <span className="pb-ic"><Icon name="bell" size={18} /></span>
+        <span className="pb-text">Phone alarms are <strong>on</strong> — you'll be reminded even when the app is closed.</span>
         <button className="pill" onClick={disable} disabled={busy}>Turn off</button>
       </div>
     );
@@ -49,21 +51,33 @@ function PushBanner({ push }) {
   if (status === 'needs-install') {
     return (
       <div className="pushbanner">
-        📲 To get alarms when the app is closed, install BabaBus first: tap <strong>Share → Add to Home Screen</strong>,
-        then open it from your home screen and enable alarms here.
+        <span className="pb-ic"><Icon name="phone" size={18} /></span>
+        <span className="pb-text">To get alarms when the app is closed, install BabaBus first: tap <strong>Share → Add to Home Screen</strong>,
+        then open it from your home screen and enable alarms here.</span>
       </div>
     );
   }
   if (status === 'denied') {
-    return <div className="pushbanner">🔕 Notifications are blocked. Allow them for BabaBus in your browser/site settings, then reload.</div>;
+    return (
+      <div className="pushbanner warn">
+        <span className="pb-ic"><Icon name="bellOff" size={18} /></span>
+        <span className="pb-text">Notifications are blocked. Allow them for BabaBus in your browser/site settings, then reload.</span>
+      </div>
+    );
   }
   if (status === 'unsupported') {
-    return <div className="pushbanner">This browser can't deliver background alarms. Open the installed BabaBus app instead.</div>;
+    return (
+      <div className="pushbanner">
+        <span className="pb-ic"><Icon name="info" size={18} /></span>
+        <span className="pb-text">This browser can't deliver background alarms. Open the installed BabaBus app instead.</span>
+      </div>
+    );
   }
   return (
-    <div className="pushbanner">
-      🔔 Turn on phone alarms to get reminded even when the app is closed.
-      <button className="pill" onClick={enable} disabled={busy}>{busy ? 'Enabling…' : 'Enable phone alarms'}</button>
+    <div className="pushbanner invite">
+      <span className="pb-ic ring"><Icon name="bell" size={18} /></span>
+      <span className="pb-text">Turn on phone alarms to get reminded even when the app is closed.</span>
+      <button className="pill primary" onClick={enable} disabled={busy}>{busy ? 'Enabling…' : 'Enable phone alarms'}</button>
     </div>
   );
 }
@@ -409,13 +423,16 @@ export default function App() {
       {showNotifHelp && <NotificationHelp onClose={() => setShowNotifHelp(false)} />}
       <FloatingAlarms active={activeAlarms} onOpenAlarms={() => setTab('alarms')} />
       <header className="header">
-        <h1>🚌 BabaBus</h1>
+        <h1 className="brand" aria-label="BabaBus">
+          <span className="seal" aria-hidden="true">巴</span>
+          <span className="wordmark">BabaBus</span>
+        </h1>
         <SearchBar
           onPickStop={(s) => { setStops([s]); setHeading('Search result'); setTab('nearby'); }}
           onPickService={onShowRoute}
           onPickPlace={onPickPlace}
         />
-        {canInstall && <button className="installbtn" onClick={install}>⬇ Install</button>}
+        {canInstall && <button className="installbtn" onClick={install}><Icon name="download" size={15} /> Install</button>}
         <AccountButton deviceId={deviceId()} mode={mode} account={account} onSignedIn={onSignedIn} onSignedOut={onSignedOut} />
       </header>
 
@@ -438,14 +455,14 @@ export default function App() {
           </div>
           <PushBanner push={push} />
           <button className="linkbtn notifhelp" onClick={() => setShowNotifHelp(true)}>
-            🔔 通知没弹出？点这里设置手机 · Alarm not popping up?
+            <Icon name="info" size={15} /> 通知没弹出？点这里设置手机 · Alarm not popping up?
           </button>
           <AlarmsPanel schedules={schedules} active={activeAlarms} onChanged={refreshSchedules} />
         </section>
 
         <section className="pane pane-map">
           {mapTarget && (
-            <button className="mapclose" onClick={() => setMapTarget(null)}>✕ back to explore</button>
+            <button className="mapclose" onClick={() => setMapTarget(null)}><Icon name="back" size={16} /> back to explore</button>
           )}
           <MapNote />
           <BusMap target={mapTarget} stops={stops} buses={areaBuses} active={tab === 'map'}
@@ -456,9 +473,16 @@ export default function App() {
 
         <section className="pane pane-nearby">
           <div className="paneheader">
-            <h2>{heading}</h2>
-            <button className="pill" onClick={loadNearby}>📍 Near me</button>
+            <h2 key={heading} className="headswap">{heading}</h2>
+            <button className="pill primary" onClick={loadNearby}><Icon name="locate" size={15} /> Near me</button>
           </div>
+          {stops.length === 0 && (heading.startsWith('No ') ? (
+            <div className="empty"><EmptyArt /><p>{heading}. Drag the map or tap <strong>Near me</strong> to look again.</p></div>
+          ) : (
+            <div className="skeleton-list" aria-label="Loading stops">
+              {[0, 1, 2].map((i) => <div key={i} className="card skeleton"><i /><i /><i /></div>)}
+            </div>
+          ))}
           {stops.map((s) => (
             <StopCard key={s.id} stop={s} onShowBus={onShowBus} onShowRoute={onShowRoute}
               onFavourite={onFavourite}
@@ -470,10 +494,12 @@ export default function App() {
         </section>
       </div>
 
-      <nav className="tabbar">
+      <nav className="tabbar" style={{ '--tab-i': TABS.findIndex((t) => t.id === tab), '--tab-n': TABS.length }}>
+        <span className="tab-ink" aria-hidden="true" />
         {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-            <span className="ti">{t.icon}</span><span className="tl">{t.label}</span>
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}
+            aria-current={tab === t.id ? 'page' : undefined}>
+            <span className="ti"><Icon name={t.icon} size={22} /></span><span className="tl">{t.label}</span>
           </button>
         ))}
       </nav>

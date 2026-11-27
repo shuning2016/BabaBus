@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CapacityBar from './CapacityBar';
+import Icon from './Icon';
 
 /**
  * One service's live arrivals row — shared by stop cards and favourite cards.
@@ -39,7 +40,7 @@ export default function ArrivalRow({
   return (
     <div className="row">
       <button
-        className={`svc-chip ${watching ? '' : 'off'}`}
+        className={`svc-chip ${watching ? 'on' : 'off'}`} aria-pressed={!!watching}
         title={watching ? 'Watching — click to remove from my buses' : 'Click to add to my watching buses'}
         onClick={() => onToggleWatch && onToggleWatch(svc.service_no)}>
         {svc.service_no}
@@ -47,23 +48,24 @@ export default function ArrivalRow({
       <div className="etas">
         {svc.etas.length === 0 && <span className="eta-none">no timing</span>}
         {svc.etas.map((eta, i) => (
-          <span key={i}
+          // keyed by value: a changed minute remounts and plays the tick-over animation
+          <span key={`${i}-${eta}`}
             className={`eta ${i === 0 ? 'eta-lead' : ''} ${eta <= 1 ? 'now' : ''}`}
             title="Show this bus on the map"
             onClick={() => onShowBus(stopId, svc.service_no, svc.bus_positions, stopName)}>
-            {eta <= 0 ? 'Arr' : `${eta}${i === 0 ? ' min' : ''}`}
+            {eta <= 0 ? 'Arr' : i === 0 ? <>{eta}<small> min</small></> : eta}
           </span>
         ))}
       </div>
       <CapacityBar load={svc.load} />
       <div className="rowactions">
-        <button className="plain" title="View route on map"
-          onClick={() => onShowRoute(svc.service_no)}>🗺️</button>
+        <button className="plain" title="View route on map" aria-label="View route on map"
+          onClick={() => onShowRoute(svc.service_no)}><Icon name="route" /></button>
         {onQuickAlarm && (
           <button
             className={`plain bell ${alarm ? (alarm.running ? 'bell-live' : 'bell-set') : ''}`}
-            title={bellTitle} onClick={bellClick}>
-            {busy ? '⏳' : alarm ? (alarm.running ? '🔔' : '⏰') : '🔔'}
+            title={bellTitle} aria-label={bellTitle} onClick={bellClick}>
+            {busy ? <span className="spinner" /> : <Icon name={alarm && !alarm.running ? 'alarm' : 'bell'} />}
           </button>
         )}
       </div>

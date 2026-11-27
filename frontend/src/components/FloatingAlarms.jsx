@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon';
 
 /**
  * Floating widget pinned to the top of the screen while any alarm window is
@@ -19,7 +20,8 @@ export default function FloatingAlarms({ active, onOpenAlarms }) {
     const first = active[0]?.buses[0];
     return (
       <button className="fa-pill" onClick={() => setMinimized(false)}>
-        ⏰ {active.length} alarm{active.length > 1 ? 's' : ''}
+        <span className="livedot light" aria-hidden="true" />
+        <Icon name="alarm" size={16} /> {active.length} alarm{active.length > 1 ? 's' : ''}
         {first && <span> · {first.service_no} {eta(first.etas[0])}</span>}
       </button>
     );
@@ -28,10 +30,10 @@ export default function FloatingAlarms({ active, onOpenAlarms }) {
   return (
     <div className="fa-widget">
       <div className="fa-head">
-        <span>⏰ Bus alarms</span>
+        <span className="fa-title"><span className="livedot light" aria-hidden="true" /><Icon name="alarm" size={16} /> Bus alarms</span>
         <div className="fa-btns">
-          <button title="Minimize" onClick={() => setMinimized(true)}>—</button>
-          <button title="Dismiss" onClick={() => setDismissedKey(key)}>✕</button>
+          <button title="Minimize" aria-label="Minimize" onClick={() => setMinimized(true)}><Icon name="minus" size={14} strokeWidth={2.8} /></button>
+          <button title="Dismiss" aria-label="Dismiss" onClick={() => setDismissedKey(key)}><Icon name="x" size={14} strokeWidth={2.8} /></button>
         </div>
       </div>
       {active.map(({ schedule, stopName, buses }) => (
@@ -43,7 +45,7 @@ export default function FloatingAlarms({ active, onOpenAlarms }) {
               <span className="fa-chip">{b.service_no}</span>
               <span className="fa-etas">
                 {b.etas.slice(0, 3).map((e, i) => (
-                  <span key={i} className={i === 0 ? 'lead' : ''}>{eta(e)}</span>
+                  <span key={`${i}-${e}`} className={`${i === 0 ? 'lead' : ''} ${i === 0 && e <= 3 ? 'soon' : ''}`}>{eta(e)}</span>
                 ))}
               </span>
             </div>

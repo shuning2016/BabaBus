@@ -42,6 +42,7 @@ export default function AccountButton({ deviceId = '', mode = '', account = null
     <div className="account">
       <button className="accountbtn" onClick={() => setOpen((o) => !o)} title="Account" aria-label="Account">
         {avatar(false)}
+        {mode && mode !== '...' && <span className={`modebadge m-${mode}`}>{mode.toUpperCase()}</span>}
       </button>
       {open && (
         <>
@@ -58,6 +59,7 @@ export default function AccountButton({ deviceId = '', mode = '', account = null
             {anon ? (
               <>
                 <div className="account-row"><span>User ID</span><code>{shortId}</code></div>
+                <div className="account-row"><span>Live data</span><span className={`modetag m-${mode}`}>{(mode || '').toUpperCase()}</span></div>
                 <div className="account-signin-wrap">
                   {busy ? <div className="muted small">Signing in…</div> : <GoogleButton onCredential={handleCredential} />}
                 </div>
@@ -68,7 +70,7 @@ export default function AccountButton({ deviceId = '', mode = '', account = null
             ) : (
               <>
                 <div className="account-row"><span>Signed in with</span><span>Google</span></div>
-                <div className="account-row"><span>Live data</span><span>{(mode || '').toUpperCase()}</span></div>
+                <div className="account-row"><span>Live data</span><span className={`modetag m-${mode}`}>{(mode || '').toUpperCase()}</span></div>
                 <button className="pill ghost account-signin" onClick={() => { onSignedOut?.(); setOpen(false); }}>
                   Sign out
                 </button>

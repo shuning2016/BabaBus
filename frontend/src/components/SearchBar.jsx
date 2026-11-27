@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { search } from '../api';
+import Icon from './Icon';
 
 const RECENT_KEY = 'bababus-recent';
 const RECENT_MAX = 5;
@@ -48,26 +49,29 @@ export default function SearchBar({ onPickStop, onPickService, onPickPlace }) {
   };
 
   const showRecent = focused && q.trim().length === 0 && recent.length > 0;
-  const icon = { service: '🚌', place: '📍', stop: '🚏' };
+  const icon = {
+    service: <Icon name="bus" size={16} />, place: <Icon name="pin" size={16} />, stop: <Icon name="stop" size={16} />,
+  };
 
   return (
     <div className="searchwrap">
-      <span className="searchicon">🔍</span>
+      <span className="searchicon"><Icon name="search" size={16} /></span>
       <input
         placeholder="Search bus, stop, road or postal code"
+        aria-label="Search bus, stop, road or postal code"
         value={q}
         onChange={(e) => run(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setTimeout(() => setFocused(false), 150)}
       />
-      {q && <button className="searchclear" onMouseDown={(e) => e.preventDefault()} onClick={close}>✕</button>}
+      {q && <button className="searchclear" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={close}><Icon name="x" size={12} strokeWidth={3} /></button>}
 
       {showRecent && (
         <div className="results">
           <div className="results-label">Recent</div>
           {recent.map((r, i) => (
             <div key={i} className="result-row" onMouseDown={() => replayRecent(r)}>
-              <span className="result-ic">{icon[r.kind]}</span>{r.label}
+              <span className={`result-ic k-${r.kind}`}>{icon[r.kind]}</span><span className="result-txt">{r.label}</span>
             </div>
           ))}
         </div>
@@ -77,17 +81,17 @@ export default function SearchBar({ onPickStop, onPickService, onPickPlace }) {
         <div className="results">
           {results.services.map((s) => (
             <div key={`svc-${s}`} className="result-row" onMouseDown={() => pickService(s)}>
-              <span className="result-ic">🚌</span>Bus <strong>{s}</strong> — view route
+              <span className="result-ic k-service">{icon.service}</span><span className="result-txt">Bus <strong>{s}</strong> — view route</span>
             </div>
           ))}
           {results.geocoded && (
             <div className="result-row" onMouseDown={() => pickPlace(results.geocoded)}>
-              <span className="result-ic">📍</span>Go to <strong>{results.geocoded.label}</strong>
+              <span className="result-ic k-place">{icon.place}</span><span className="result-txt">Go to <strong>{results.geocoded.label}</strong></span>
             </div>
           )}
           {results.stops.map((s) => (
             <div key={s.id} className="result-row" onMouseDown={() => pickStop(s)}>
-              <span className="result-ic">🚏</span>{s.name} <span className="muted">({s.id}, {s.road})</span>
+              <span className="result-ic k-stop">{icon.stop}</span><span className="result-txt">{s.name} <span className="muted">({s.id}, {s.road})</span></span>
             </div>
           ))}
           {!results.services.length && !results.stops.length && !results.geocoded && (

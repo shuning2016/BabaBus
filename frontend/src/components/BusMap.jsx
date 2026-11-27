@@ -6,10 +6,7 @@ import { approxMetres } from '../geo';
 
 // Xuetang palette: cinnabar = action/live, teal = routes & my location, ink = text
 const ORANGE = '#E14B2A'; // cinnabar (name kept — used throughout as "the action colour")
-const INK = '#2A3646';
 const TEAL = '#4FB3A9';
-const MUTED = '#6E7E93';
-const LINE = '#DCE8DE';
 
 /* Dead-reckoned bus motion ("the Uber way"). The displayed bus always CHASES a
    target with easing — new data moves the target, never the bus, so there are
@@ -44,9 +41,12 @@ function velocityToward(fix, dest, etaS) {
   };
 }
 
+// Small stroke bus glyph for map markers (same drawing as Icon "bus").
+const BUS_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.6" width="14" height="14" rx="3.4"/><path d="M5 11h14M7.4 17.6v2.2M16.6 17.6v2.2"/></svg>';
+
 const busIcon = L.divIcon({
   className: '',
-  html: `<div style="background:${ORANGE};color:#fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid #fff">🚌</div>`,
+  html: `<div class="busmk-round">${BUS_SVG}</div>`,
   iconSize: [30, 30],
   iconAnchor: [15, 15],
 });
@@ -54,7 +54,7 @@ const busIcon = L.divIcon({
 const busChipIcon = (serviceNo) =>
   L.divIcon({
     className: '',
-    html: `<div style="background:${ORANGE};color:#fff;border-radius:12px;padding:2px 8px 2px 6px;font-size:12px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;box-shadow:0 2px 6px rgba(0,0,0,.35);border:1.5px solid #fff">🚌 ${serviceNo}</div>`,
+    html: `<div class="busmk">${BUS_SVG}<b>${serviceNo}</b></div>`,
     iconSize: [46, 22],
     iconAnchor: [23, 11],
   });
@@ -151,15 +151,16 @@ function InvalidateOnActive({ active }) {
 function busPopupContent(bus, onQuickAlarmBus) {
   const div = document.createElement('div');
   const label = document.createElement('div');
-  label.style.cssText = `font-size:12px;color:${INK}`;
+  label.className = 'pop-label';
   label.innerHTML = `<strong>Bus ${bus.service_no}</strong> — heading to ${bus.toward}`;
   div.appendChild(label);
   if (onQuickAlarmBus) {
     const btn = document.createElement('button');
-    btn.textContent = '🔔 Alarm this bus (next 30 min)';
-    btn.style.cssText = `margin-top:8px;width:100%;background:${ORANGE};color:#fff;border:none;border-radius:8px;padding:6px 10px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer`;
+    btn.textContent = 'Alarm this bus (next 30 min)';
+    btn.className = 'pop-cta';
     btn.onclick = () => {
-      btn.textContent = '✅ Alarm set — watching its next stop';
+      btn.textContent = '✓ Alarm set — watching its next stop';
+      btn.classList.add('done');
       btn.disabled = true;
       onQuickAlarmBus(bus);
     };
@@ -299,41 +300,38 @@ function StopArrivalsPopup({ stop, onAlarmStop, watchedBuses, onToggleWatchBus }
   };
 
   return (
-    <div style={{ minWidth: 190 }}>
-      <strong style={{ color: INK, fontFamily: "'Fredoka', 'Nunito', sans-serif", fontWeight: 600, fontSize: 14 }}>{stop.name}</strong>{' '}
-      <span style={{ color: MUTED, fontSize: 11 }}>{stop.id}</span>
-      {error && <div style={{ fontSize: 12 }}>Couldn't load arrivals</div>}
-      {!services && !error && <div style={{ fontSize: 12 }}>Loading arrivals…</div>}
-      {services && services.length === 0 && <div style={{ fontSize: 12 }}>No services here</div>}
+    <div className="stoppop">
+      <div className="pop-head">
+        <strong>{stop.name}</strong>
+        <span className="pop-id">{stop.id}</span>
+      </div>
+      {error && <div className="pop-note">Couldn't load arrivals</div>}
+      {!services && !error && <div className="skel-rows pop" aria-label="Loading arrivals"><i /><i /></div>}
+      {services && services.length === 0 && <div className="pop-note">No services here</div>}
       {visible.map((s) => (
-        <div key={s.service_no} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, marginTop: 5 }}>
+        <div key={s.service_no} className="pop-row">
           <button
+            className={`svc-chip sm ${isWatching(s) ? 'on' : 'off'}`}
             title={isWatching(s) ? 'Watching — click to remove' : 'Click to add to my watching buses'}
-            onClick={() => toggle(s.service_no)}
-            style={{
-              background: isWatching(s) ? ORANGE : '#FDFCF8',
-              color: isWatching(s) ? '#fff' : MUTED,
-              border: isWatching(s) ? `2px solid ${ORANGE}` : `2px solid ${LINE}`,
-              borderRadius: 8, padding: '1px 7px', fontWeight: 700, minWidth: 34,
-              textAlign: 'center', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12,
-            }}>
+            onClick={() => toggle(s.service_no)}>
             {s.service_no}
           </button>
-          <span>{s.etas.map((e) => (e <= 0 ? 'Arr' : `${e}m`)).join(' · ') || 'no timing'}</span>
+          <span className="pop-etas">
+            {s.etas.length === 0 && <i>no timing</i>}
+            {s.etas.map((e, i) => (
+              <span key={`${i}-${e}`} className={i === 0 ? 'lead' : ''}>{e <= 0 ? 'Arr' : `${e}m`}</span>
+            ))}
+          </span>
         </div>
       ))}
       {services && watching.length > 0 && watching.length < services.length && (
-        <button
-          style={{ marginTop: 6, background: 'none', border: 'none', color: ORANGE, fontFamily: 'inherit', fontSize: 11, fontWeight: 800, cursor: 'pointer', padding: 0 }}
-          onClick={() => setShowAll(!showAll)}>
-          {showAll ? '▲ Only my watching buses' : `▼ Show all ${services.length} buses`}
+        <button className="showall pop" onClick={() => setShowAll(!showAll)}>
+          {showAll ? '▴ Only my watching buses' : `▾ Show all ${services.length} buses`}
         </button>
       )}
       {onAlarmStop && (
-        <button
-          style={{ marginTop: 10, width: '100%', background: ORANGE, color: '#fff', border: 'none', borderRadius: 8, padding: '7px 10px', fontFamily: 'inherit', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
-          onClick={() => onAlarmStop(stop)}>
-          ⏰ Set alarm for this stop
+        <button className="pop-cta" onClick={() => onAlarmStop(stop)}>
+          Set alarm for this stop
         </button>
       )}
     </div>
@@ -386,15 +384,15 @@ export default function BusMap({
         target.positions.map((p, i) => (
           <Marker key={i} position={[p.lat, p.lon]} icon={busIcon}>
             <Popup>
-              <div style={{ fontSize: 12 }}>Bus {target.serviceNo} → {target.stopName}</div>
+              <div className="pop-label"><strong>Bus {target.serviceNo}</strong> → {target.stopName}</div>
               {onQuickAlarm && (
-                <button
-                  style={{ marginTop: 8, width: '100%', background: ORANGE, color: '#fff', border: 'none', borderRadius: 8, padding: '6px 10px', fontFamily: 'inherit', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
+                <button className="pop-cta"
                   onClick={(e) => {
-                    e.currentTarget.textContent = '✅ Alarm set';
+                    e.currentTarget.textContent = '✓ Alarm set';
+                    e.currentTarget.classList.add('done');
                     onQuickAlarm(target.serviceNo, target.stopId, target.stopName);
                   }}>
-                  🔔 Alarm this bus (next 30 min)
+                  Alarm this bus (next 30 min)
                 </button>
               )}
             </Popup>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { deleteSchedule, getArrivals, updateSchedule } from '../api';
+import Icon, { EmptyArt } from './Icon';
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -34,14 +35,18 @@ function AlarmRow({ s, live, onChanged }) {
   };
 
   return (
-    <div className={`card alarmcard ${s.enabled ? '' : 'paused'}`}>
+    <div className={`card alarmcard ${s.enabled ? '' : 'paused'} ${live ? 'live' : ''}`}>
       <div className="cardhead">
-        <input className="alarmname" value={label}
+        <span className="alarmbadge" aria-hidden="true"><Icon name="alarm" size={18} /></span>
+        <input className="alarmname" value={label} aria-label="Alarm name"
           onChange={(e) => setLabel(e.target.value)} onBlur={saveLabel}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         {!s.enabled && <span className="pausedtag">paused</span>}
-        <button className="plain" title={s.enabled ? 'Pause' : 'Resume'} onClick={() => patch({ enabled: !s.enabled })}>{s.enabled ? '⏰' : '💤'}</button>
-        <button className="plain" title="Delete alarm" onClick={() => deleteSchedule(s.id).then(onChanged, onChanged)}>🗑</button>
+        <button className={`switch ${s.enabled ? 'on' : ''}`} role="switch" aria-checked={s.enabled}
+          title={s.enabled ? 'Pause' : 'Resume'} aria-label={s.enabled ? 'Pause' : 'Resume'}
+          onClick={() => patch({ enabled: !s.enabled })}><i /></button>
+        <button className="plain danger" title="Delete alarm" aria-label="Delete alarm"
+          onClick={() => deleteSchedule(s.id).then(onChanged, onChanged)}><Icon name="trash" /></button>
       </div>
 
       <div className="aflabel">Watching {monitored.length ? `${monitored.length} bus(es)` : 'all buses'}
@@ -87,6 +92,7 @@ function AlarmRow({ s, live, onChanged }) {
 
       {live && (
         <div className="alarmlive">
+          <span className="livedot" aria-hidden="true" />
           {live.buses.length === 0
             ? <span className="muted">Active — no live timing right now</span>
             : live.buses.slice(0, 3).map((b) => (
@@ -105,12 +111,14 @@ export default function AlarmsPanel({ schedules, active, onChanged }) {
 
   if (!schedules.length) {
     return (
-      <p className="empty">
-        No bus alarms yet. On the <strong>Nearby</strong> tab, open a stop and tap ⏰ to watch a
-        station — pick which buses and a daily time window (e.g. Caribbean, buses 143 & 61,
+      <div className="empty">
+        <EmptyArt kind="alarm" />
+        <h3>No bus alarms yet</h3>
+        <p>On the <strong>Nearby</strong> tab, open a stop and tap the alarm clock to watch a
+        station — pick which buses and a daily time window (e.g. Caribbean, buses 143 &amp; 61,
         06:40–07:00). During that window a floating widget shows the next 3 buses and your phone
-        is reminded.
-      </p>
+        is reminded.</p>
+      </div>
     );
   }
   return (
